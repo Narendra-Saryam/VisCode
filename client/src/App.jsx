@@ -216,6 +216,95 @@ function ExplanationPanel({ desc }) {
   );
 }
 
+// --- Inlined Component: MetadataPanel ---
+function MetadataPanel({ meta }) {
+  if (!meta) return null;
+
+  const dsUsed = Array.isArray(meta.dataStructuresUsed) && meta.dataStructuresUsed.length > 0
+    ? meta.dataStructuresUsed
+    : (meta.structure ? [String(meta.structure).replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase())] : []);
+
+  const loops = meta.loops || {};
+  const loopTotal = typeof loops.total === 'number' ? loops.total : (Array.isArray(loops.breakdown) ? loops.breakdown.reduce((s, b) => s + (b.count || 0), 0) : 0);
+  const loopBreakdown = Array.isArray(loops.breakdown) ? loops.breakdown : [];
+
+  const variablesTrace = meta.variablesTrace || {};
+  const variableNames = Object.keys(variablesTrace);
+
+  const functions = meta.functions || {};
+  const functionNames = Array.isArray(functions.names) ? functions.names : [];
+  const functionTotal = typeof functions.total === 'number' ? functions.total : functionNames.length;
+
+  return (
+    <div className="mt-4 bg-white dark:bg-gray-800 rounded-lg shadow p-4">
+      <h3 className="text-lg font-semibold text-gray-800 dark:text-gray-100 mb-3">Problem Details</h3>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div>
+          <div className="text-sm font-medium text-gray-700 dark:text-gray-300">Data structure(s) used</div>
+          {dsUsed.length > 0 ? (
+            <div className="mt-1 flex flex-wrap gap-2">
+              {dsUsed.map((ds, idx) => (
+                <span key={idx} className="px-2 py-1 text-xs rounded bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-200">{ds}</span>
+              ))}
+            </div>
+          ) : (
+            <div className="mt-1 text-xs text-gray-500">Not specified</div>
+          )}
+        </div>
+
+        <div>
+          <div className="text-sm font-medium text-gray-700 dark:text-gray-300">Loops</div>
+          <div className="mt-1 text-xs text-gray-700 dark:text-gray-300">Total: {loopTotal}</div>
+          {loopBreakdown.length > 0 && (
+            <div className="mt-1 flex flex-wrap gap-2">
+              {loopBreakdown.map((b, idx) => (
+                <span key={idx} className="px-2 py-1 text-xs rounded bg-purple-100 text-purple-800 dark:bg-purple-900/40 dark:text-purple-200">
+                  {(b.type || 'loop')}: x{b.count || 0}
+                </span>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div className="md:col-span-2">
+          <div className="text-sm font-medium text-gray-700 dark:text-gray-300">Variables (step-by-step)</div>
+          {variableNames.length > 0 ? (
+            <div className="mt-2 space-y-2">
+              {variableNames.map((name) => (
+                <div key={name} className="border border-gray-200 dark:border-gray-700 rounded p-2">
+                  <div className="text-xs font-semibold text-gray-700 dark:text-gray-300">{name}</div>
+                  <div className="mt-1 flex flex-wrap gap-2">
+                    {(variablesTrace[name] || []).map((entry, idx) => (
+                      <span key={idx} className="px-2 py-1 text-xs rounded bg-green-100 text-green-800 dark:bg-green-900/40 dark:text-green-200">
+                        s{entry.stepId}: {String(entry.value)}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="mt-1 text-xs text-gray-500">No tracked variables</div>
+          )}
+        </div>
+
+        <div className="md:col-span-2">
+          <div className="text-sm font-medium text-gray-700 dark:text-gray-300">Functions / Methods</div>
+          <div className="mt-1 text-xs text-gray-700 dark:text-gray-300">Total: {functionTotal}</div>
+          {functionNames.length > 0 && (
+            <div className="mt-1 flex flex-wrap gap-2">
+              {functionNames.map((fn) => (
+                <span key={fn} className="px-2 py-1 text-xs rounded bg-orange-100 text-orange-800 dark:bg-orange-900/40 dark:text-orange-200">{fn}</span>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 // --- Main App Component ---
 
 const sampleProblem = `Given an array of integers nums and an integer target, return indices of the two numbers such that they add up to target.
@@ -235,8 +324,15 @@ export default function App() {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
   const [baseUrl, setBaseUrl] = useState('http://localhost:4000');
+  const [dark, setDark] = useState(false);
 
   const animatorRef = useRef(null);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    if (dark) root.classList.add('dark');
+    else root.classList.remove('dark');
+  }, [dark]);
 
   // --- API Functions moved inside component to access state ---
   async function interpretProblem(input, exampleInput = null) {
@@ -326,19 +422,25 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-100 text-gray-800 p-4 lg:p-6">
+    <div className="min-h-screen bg-gray-100 text-gray-800 dark:bg-gray-900 dark:text-gray-100 p-4 lg:p-6">
       <div className="max-w-7xl mx-auto">
-        <header className="flex flex-col sm:flex-row items-center justify-between mb-6 pb-4 border-b border-gray-300">
-          <h1 className="text-3xl font-bold text-gray-800 mb-2 sm:mb-0">DS-GenAI Visualizer</h1>
-          <div className="flex bg-gray-200 rounded-lg p-1">
+        <header className="flex flex-col sm:flex-row items-center justify-between mb-6 pb-4 border-b border-gray-700/30">
+          <h1 className="text-3xl font-bold text-gray-800 dark:text-gray-100 mb-2 sm:mb-0">DS-GenAI Visualizer</h1>
+          <div className="flex items-center gap-3">
+            <button
+              onClick={() => setDark((d) => !d)}
+              className="px-3 py-2 text-sm rounded-md bg-gray-200 dark:bg-gray-800 dark:text-gray-100"
+            >{dark ? 'Light' : 'Dark'} Mode</button>
+            <div className="flex bg-gray-200 dark:bg-gray-800 rounded-lg p-1">
             <button
               onClick={() => setMode('problem')}
-              className={`px-4 py-2 text-sm font-medium rounded-md transition-colors ${mode === 'problem' ? 'bg-blue-600 text-white shadow' : 'text-gray-600 hover:bg-gray-300'}`}
+              className={`px-4 py-2 text-sm font-medium rounded-md transition-colors ${mode === 'problem' ? 'bg-blue-600 text-white shadow' : 'text-gray-700 dark:text-gray-200 hover:bg-gray-300 dark:hover:bg-gray-700'}`}
             >Problem Description</button>
             <button
               onClick={() => setMode('code')}
-              className={`px-4 py-2 text-sm font-medium rounded-md transition-colors ${mode === 'code' ? 'bg-blue-600 text-white shadow' : 'text-gray-600 hover:bg-gray-300'}`}
+              className={`px-4 py-2 text-sm font-medium rounded-md transition-colors ${mode === 'code' ? 'bg-blue-600 text-white shadow' : 'text-gray-700 dark:text-gray-200 hover:bg-gray-300 dark:hover:bg-gray-700'}`}
             >Code Trace</button>
+            </div>
           </div>
         </header>
 
@@ -346,13 +448,13 @@ export default function App() {
           <div className="lg:col-span-5 flex flex-col">
             <EditorPanel value={editorValue} onChange={setEditorValue} language={mode === 'code' ? 'java' : 'plaintext'} />
             <div className="mt-4">
-               <label htmlFor="server-url" className="block text-sm font-medium text-gray-700">Server URL</label>
+               <label htmlFor="server-url" className="block text-sm font-medium text-gray-700 dark:text-gray-300">Server URL</label>
                <input
                     type="text"
                     id="server-url"
                     value={baseUrl}
                     onChange={(e) => setBaseUrl(e.target.value)}
-                    className="mt-1 block w-full px-3 py-2 bg-white border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
+                    className="mt-1 block w-full px-3 py-2 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-700 rounded-md shadow-sm placeholder-gray-400 dark:placeholder-gray-500 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
                 />
             </div>
             <div className="mt-4">
@@ -365,13 +467,29 @@ export default function App() {
                 ) : 'Run Animation'}
               </button>
             </div>
+            {mode === 'problem' && ir?.meta?.solutionCode && (
+              <div className="mt-4 bg-white dark:bg-gray-800 rounded-lg shadow p-4">
+                <div className="flex items-center justify-between mb-2">
+                  <h3 className="text-lg font-semibold text-gray-800 dark:text-gray-100">Suggested Solution ({ir?.meta?.language || 'code'})</h3>
+                  <button
+                    type="button"
+                    onClick={() => navigator.clipboard.writeText(ir.meta.solutionCode)}
+                    className="px-3 py-1 text-xs rounded bg-gray-200 dark:bg-gray-700"
+                  >Copy</button>
+                </div>
+                <pre className="text-xs overflow-auto"><code>{ir.meta.solutionCode}</code></pre>
+              </div>
+            )}
+            {mode === 'problem' && ir?.meta && (
+              <MetadataPanel meta={ir.meta} />
+            )}
           </div>
 
           <div className="lg:col-span-7">
-            <div className="bg-white rounded-lg shadow p-4 min-h-[300px]">
+            <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-4 min-h-[300px]">
                 <Visualizer snapshot={snapshot} ir={ir} />
             </div>
-            {error && <div className="mt-4 bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-lg" role="alert">{error}</div>}
+            {error && <div className="mt-4 bg-red-100 dark:bg-red-900/40 border border-red-400 dark:border-red-700 text-red-700 dark:text-red-300 px-4 py-3 rounded-lg" role="alert">{error}</div>}
             <ExplanationPanel desc={desc} />
             <Controls animator={animatorRef.current} />
           </div>
