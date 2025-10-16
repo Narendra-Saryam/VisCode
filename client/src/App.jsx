@@ -12,7 +12,7 @@ function createAnimator(steps, onStep, onComplete) {
   function applyStep(index) {
     if (index >= 0 && index < steps.length) {
       const step = steps[index];
-      onStep(step);
+      onStep(step, index);
     }
   }
 
@@ -207,11 +207,27 @@ function Controls({ animator }) {
 }
 
 // --- Inlined Component: ExplanationPanel ---
-function ExplanationPanel({ desc }) {
+function ExplanationPanel({ steps = [], currentIndex = -1 }) {
   return (
-    <div className="mt-4 bg-white p-4 rounded-lg shadow">
-      <h3 className="text-lg font-semibold mb-2 text-gray-700">Explanation</h3>
-      <div className="text-sm text-gray-600 h-10 transition-all duration-300">{desc || '...'}</div>
+    <div className="mt-4 bg-white dark:bg-gray-800 p-4 rounded-lg shadow">
+      <h3 className="text-lg font-semibold mb-2 text-gray-700 dark:text-gray-100">Explanation</h3>
+      {steps.length === 0 ? (
+        <div className="text-sm text-gray-600 dark:text-gray-300">...</div>
+      ) : (
+        <ol className="list-decimal pl-5 space-y-1">
+          {steps.map((s, i) => {
+            const isCurrent = i === currentIndex;
+            return (
+              <li
+                key={s.id ?? i}
+                className={`text-sm ${isCurrent ? 'bg-yellow-50 dark:bg-yellow-900/30 border-l-4 border-yellow-400 pl-2 rounded-sm' : ''}`}
+              >
+                <span className="font-semibold">step {i + 1}:</span> {s.desc || '(no description)'}
+              </li>
+            );
+          })}
+        </ol>
+      )}
     </div>
   );
 }
@@ -321,6 +337,7 @@ export default function App() {
   const [ir, setIr] = useState(null);
   const [snapshot, setSnapshot] = useState(null);
   const [desc, setDesc] = useState('Enter a problem or code and click Run.');
+  const [currentStepIndex, setCurrentStepIndex] = useState(-1);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
   const [baseUrl, setBaseUrl] = useState('http://localhost:4000');
@@ -409,9 +426,10 @@ export default function App() {
     }
     const animator = createAnimator(
       irData.steps,
-      (step) => { 
+      (step, idx) => { 
         setSnapshot(step.snapshot);
         setDesc(step.desc);
+        setCurrentStepIndex(idx);
       },
       () => { 
         setDesc('Animation finished.');
@@ -490,7 +508,7 @@ export default function App() {
                 <Visualizer snapshot={snapshot} ir={ir} />
             </div>
             {error && <div className="mt-4 bg-red-100 dark:bg-red-900/40 border border-red-400 dark:border-red-700 text-red-700 dark:text-red-300 px-4 py-3 rounded-lg" role="alert">{error}</div>}
-            <ExplanationPanel desc={desc} />
+            <ExplanationPanel steps={ir?.steps || []} currentIndex={currentStepIndex} />
             <Controls animator={animatorRef.current} />
           </div>
         </main>
