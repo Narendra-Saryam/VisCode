@@ -223,7 +223,7 @@ const sampleProblem = `Given an array of integers nums and an integer target, re
 You may assume that each input would have exactly one solution, and you may not use the same element twice.
 
 Example:
-Input: nums = [2,7,11,15], target = 9
+Input: nums = [2,7,11,15], target = 22
 Output: [0,1]`;
 
 export default function App() {
@@ -295,6 +295,8 @@ export default function App() {
       let message = err.message || 'An unknown error occurred.';
       if (err instanceof TypeError && err.message.toLowerCase().includes('failed to fetch')) {
         message = `Could not connect to the backend server at "${baseUrl}". Please ensure the server is running and the URL is correct & accessible from your browser.`;
+      } else if (message.toLowerCase().includes('maximum token limit')) {
+        message = 'The server reported the input is too long for processing. Please shorten your problem/code and try again.';
       }
       setError(`Error: ${message}`);
       setDesc(`Failed to generate animation. Please check the error message.`);

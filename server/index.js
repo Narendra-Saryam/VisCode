@@ -7,7 +7,7 @@ dotenv.config();
 
 const app = express();
 app.use(cors());
-app.use(express.json({ limit: '1mb' }));
+app.use(express.json({ limit: '50mb' }));
 
 const PORT = process.env.PORT || 4000;
 
@@ -29,7 +29,7 @@ async function callLLM(promptText) {
       body: JSON.stringify({
         model: process.env.OPENAI_MODEL || 'gpt-4o-mini',
         messages: [{ role: 'user', content: promptText }],
-        max_tokens: 2048,
+        max_tokens: 8192,
         temperature: 0
       })
     });
@@ -61,7 +61,7 @@ async function callLLM(promptText) {
         }],
         generationConfig: {
             temperature: 0,
-            maxOutputTokens: 2048
+            maxOutputTokens: 8192
         }
     };
 
@@ -97,10 +97,7 @@ async function callLLM(promptText) {
     }
 
     const j = await res.json();
-    // Handle MAX_TOKENS error case
-    if (j?.candidates?.[0]?.finishReason === 'MAX_TOKENS') {
-      throw new Error('Response exceeded maximum token limit. Please try with a shorter input.');
-    }
+    // Do not force a token-limit error here; let provider limits apply naturally
     // Check for valid response structure
     const candidate = j?.candidates?.[0]?.content?.parts?.[0]?.text;
     if (!candidate) {
@@ -144,12 +141,7 @@ app.post('/api/interpret', async (req, res) => {
     const { input, exampleInput } = req.body;
     if (!input) return res.status(400).json({ error: 'input is required' });
     
-    // Validate input length to prevent token limit issues
-    if (input.length > 8000) {
-      return res.status(400).json({ 
-        error: 'Input is too long. Please provide a shorter problem description (max 8000 characters).' 
-      });
-    }
+    // No explicit input length cap here
 
     const prompt = buildInterpretPrompt(input, exampleInput);
     const raw = await callLLM(prompt);
@@ -165,12 +157,7 @@ app.post('/api/trace', async (req, res) => {
     const { code, language, exampleInput } = req.body;
     if (!code) return res.status(400).json({ error: 'code is required' });
     
-    // Validate code length to prevent token limit issues
-    if (code.length > 10000) {
-      return res.status(400).json({ 
-        error: 'Code is too long. Please provide shorter code (max 10000 characters).' 
-      });
-    }
+    // No explicit code length cap here
 
     const prompt = buildTracePrompt(code, language || 'java', exampleInput);
     const raw = await callLLM(prompt);
